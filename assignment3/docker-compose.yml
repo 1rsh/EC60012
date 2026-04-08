@@ -1,0 +1,60 @@
+# PVM 3.4.6 — multi-container cluster
+#
+# Usage:
+#   docker compose up --abort-on-container-exit
+#
+# The master container waits for all worker SSH services, then uses PVM's
+# hostfile mechanism to start pvmd3 on each worker via SSH, forming a
+# 4-node virtual machine (master + 3 workers).
+#
+# NWORKERS in pvm_demo.c controls how many parallel tasks are spawned;
+# PVM distributes them across the available nodes automatically.
+
+services:
+
+  master:
+    image: pvm346
+    hostname: pvm-master
+    networks:
+      - pvmnet
+    environment:
+      - PVM_ALLOW_ROOT=1
+      - PVM_WORKERS=pvm-node1 pvm-node2 pvm-node3
+    volumes:
+      - ./output:/workspace/output   # matrix files appear here on the host
+    command: bash -lc "/workspace/run_cluster.sh"
+    depends_on:
+      - node1
+      - node2
+      - node3
+
+  node1:
+    image: pvm346
+    hostname: pvm-node1
+    networks:
+      - pvmnet
+    environment:
+      - PVM_ALLOW_ROOT=1
+    command: bash -lc "/workspace/start_node.sh"
+
+  node2:
+    image: pvm346
+    hostname: pvm-node2
+    networks:
+      - pvmnet
+    environment:
+      - PVM_ALLOW_ROOT=1
+    command: bash -lc "/workspace/start_node.sh"
+
+  node3:
+    image: pvm346
+    hostname: pvm-node3
+    networks:
+      - pvmnet
+    environment:
+      - PVM_ALLOW_ROOT=1
+    command: bash -lc "/workspace/start_node.sh"
+
+networks:
+  pvmnet:
+    driver: bridge
